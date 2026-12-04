@@ -164,14 +164,22 @@ summary = (f"Product: {product}\nLocation: {location}\n"
 
 
 def ask_ai(key, prompt):
-    model = st.secrets.get("GEMINI_MODEL", "gemini-3.8-flash")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    response = requests.post(url, headers={"x-goog-api-key": key},
-                             json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=60)
-    if not response.ok:
-        raise RuntimeError(f"AI request failed ({response.status_code}): {response.text[:300]}")
-    parts = response.json()["candidates"][0]["content"]["parts"]
-    return "".join(part.get("text", "") for part in parts)
+    """Try the main model, then backups if it is busy or unavailable."""
+    models = [st.secrets.get("GEMINI_MODEL", "gemini-3.8-flash"),
+              "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+    for model in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        response = requests.post(url, headers={"x-goog-api-key": key.strip()},
+                                 json={"contents": [{"parts": [{"text": prompt}]}]},
+                                 timeout=60)
+        if response.ok:
+            parts = response.json()["candidates"][0]["content"]["parts"]
+            text = "".join(part.get("text", "") for part in parts)
+            st.caption(f"Model used: {model}")
+            return text
+        if response.status_code not in (404, 429, 500, 503):
+            break
+    raise RuntimeError(f"AI request failed ({response.status_code}): {response.text[:300]}")
 
 
 RULES = ("You are a feasibility advisor for an industrial project in Oman. Use only the "
