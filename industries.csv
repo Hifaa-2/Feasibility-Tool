@@ -1,0 +1,45 @@
+industry,key,parameter,unit,value,status,source
+PET recycling (rPET flakes),capacity,Capacity,kg/h product,500,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),hours,Operating hours,h/year,8000,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),utilization,Capacity utilization,0-1,0.85,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),life,Project life,years,20,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),equipment,Equipment,OMR,600000,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),installation,Installation,OMR,180000,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),construction,Construction,OMR,250000,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),infrastructure,Infrastructure,OMR,100000,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),contingency,Contingency,0-1,0.1,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),wc_rate,Working capital / FCI,0-1,0.15,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),raw_material,Raw materials,OMR/t product,132,ASSUMED,1.32 t bales/t flake (https://pmc.ncbi.nlm.nih.gov/articles/PMC9004285/) x ASSUMED bale price 100 OMR/t
+PET recycling (rPET flakes),elec_use,Electricity use,kWh/t,330,SOURCED (non-Oman),US life-cycle inventory: https://pmc.ncbi.nlm.nih.gov/articles/PMC9004285/
+PET recycling (rPET flakes),water_use,Water use,m3/t,0.25,SOURCED (non-Oman),US life-cycle inventory: https://pmc.ncbi.nlm.nih.gov/articles/PMC9004285/
+PET recycling (rPET flakes),gas_use,Natural gas use,MMBtu/t,2.37,SOURCED (non-Oman),2.5 MJ/kg converted to MMBtu: https://pmc.ncbi.nlm.nih.gov/articles/PMC9004285/
+PET recycling (rPET flakes),other_utilities,Chemicals and other utilities,OMR/t,10,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),logistics,Logistics,OMR/t,15,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),manpower,Manpower,OMR/year,120000,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),maintenance_rate,Maintenance / FCI,0-1,0.03,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),land_area,Land area,m2,5000,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),other_fixed,Other fixed costs,OMR/year,50000,ASSUMED,Student assumption - replace with a quotation or published source
+PET recycling (rPET flakes),price,Selling price,OMR/t,314,SOURCED (non-Oman),"USD 817/t x 0.3845, Asia FOB clear flake, Sep 2026: https://www.opis.com/resources/energy-market-news-from-opis/asias-rpet-prices-rise-as-higher-costs-pressure-margins-sources/"
+PET recycling (rPET flakes),byproduct,By-product revenue,OMR/t product,0,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,capacity,Capacity,kg/h product,500,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,hours,Operating hours,h/year,8000,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,utilization,Capacity utilization,0-1,0.85,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,life,Project life,years,20,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,equipment,Equipment,OMR,700000,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,installation,Installation,OMR,210000,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,construction,Construction,OMR,250000,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,infrastructure,Infrastructure,OMR,120000,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,contingency,Contingency,0-1,0.1,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,wc_rate,Working capital / FCI,0-1,0.15,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,raw_material,Raw materials,OMR/t product,498,ASSUMED,"ASSUMED 1.05 t oil/t x USD 1,120/t (Europe, https://energy-solutions.co/articles/sub/used-cooking-oil-uco-market-2026) x 0.3845 = 452, plus ASSUMED methanol and catalyst 46"
+Biodiesel from used cooking oil,elec_use,Electricity use,kWh/t,60,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,water_use,Water use,m3/t,0.5,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,gas_use,Natural gas use,MMBtu/t,1.5,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,other_utilities,Chemicals and other utilities,OMR/t,15,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,logistics,Logistics,OMR/t,15,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,manpower,Manpower,OMR/year,130000,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,maintenance_rate,Maintenance / FCI,0-1,0.03,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,land_area,Land area,m2,4000,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,other_fixed,Other fixed costs,OMR/year,50000,ASSUMED,Student assumption - replace with a quotation or published source
+Biodiesel from used cooking oil,price,Selling price,OMR/t,519,SOURCED (non-Oman),"USD 1,350/t (middle of 1,200-1,500) x 0.3845, FOB Rotterdam: https://energy-solutions.co/articles/sub/used-cooking-oil-uco-market-2026"
+Biodiesel from used cooking oil,byproduct,By-product revenue,OMR/t product,15,ASSUMED,Student assumption - replace with a quotation or published source

@@ -29,23 +29,29 @@ def payback(flows, rate=0.0):
     return None
 
 
-def core(p, price_f=1.0, raw_f=1.0, capex_f=1.0, fixed_f=1.0, util_f=1.0):
+def core(p, price_f=1.0, raw_f=1.0, capex_f=1.0, fixed_f=1.0, util_f=1.0, energy_f=1.0):
     production = p["capacity"] * p["hours"] * min(p["utilization"] * util_f, 1.0) / 1000
     direct = (p["equipment"] * (1 + p["customs_rate"]) + p["installation"]
-              + p["construction"] + p["infrastructure"])
-    fci = (direct * (1 + p["contingency"]) + p["vat_nonrecoverable"]) * capex_f
+              + p["construction"] + p["infrastructure"] + p["site_infrastructure"])
+    base = (p["equipment"] + p["installation"] + p["construction"]
+            + p["infrastructure"] + p["site_infrastructure"])
+    vat_cost = base * p["vat_rate"] * (1 - p["vat_recovery"])
+    fci = (direct * (1 + p["contingency"]) + vat_cost) * capex_f
     wc = fci * p["wc_rate"]
     tci = fci + wc
 
     var_per_t = (p["raw_material"] * raw_f
-                 + p["elec_use"] * p["elec_tariff"]
+                 + (p["elec_use"] * p["elec_tariff"]
+                    + p["gas_use"] * p["gas_price"]) * energy_f
                  + p["water_use"] * p["water_tariff"]
                  + p["other_utilities"] + p["logistics"])
     variable = var_per_t * production
     fixed = (p["manpower"] + p["maintenance_rate"] * fci
              + p["land_area"] * p["land_rent"] + p["other_fixed"]) * fixed_f
     opex = variable + fixed
-    revenue_per_t = p["price"] * price_f + p["byproduct"]
+    # Customs duty borne on the share of sales entering the GCC market
+    duty = p["sales_duty"] * p["local_sales_share"]
+    revenue_per_t = (p["price"] * price_f + p["byproduct"]) * (1 - duty)
     revenue = revenue_per_t * production
 
     life = int(p["life"])
@@ -91,7 +97,7 @@ def evaluate(p, **factors):
     r = core(p, **factors)
     rows = r["rows"]
     r["irr"] = solve(lambda x: npv(x, r["flows"]), -0.9, 2.0)
-    r["equity_npv"] = npv(p["discount_rate"], r["equity_flows"])
+    r["equity_npv"] = npv(p["cost_of_equity"], r["equity_flows"])
     r["net_profit"] = rows[0]["Net profit"]
     r["roi"] = (sum(x["Net profit"] for x in rows) / len(rows) / r["tci"]
                 if r["tci"] else None)
