@@ -1,0 +1,5 @@
+location,land_rent,elec_tariff,water_tariff,tax_holiday,source_and_status
+Muscat (Rusayl),1,0.025,1.32,0,"Land rent: madayn.om/al-rusayl-industrial-city. Electricity: Oman Observer article 1164130 (Dec 2024). Water: nws.nama.om (commercial rate, unit not stated). Tax holiday: ASSUMED"
+Sohar,1,0.025,1.32,0,"ASSUMED: copied from Muscat, replace with verified data"
+Salalah,1,0.025,1.32,0,"ASSUMED: copied from Muscat, replace with verified data"
+Duqm,1,0.025,1.32,0,"ASSUMED: copied from Muscat, replace with verified data"
