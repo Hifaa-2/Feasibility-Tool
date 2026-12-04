@@ -1,4 +1,5 @@
-"""AI-Enabled Techno-Economic Feasibility Tool for Industrial Projects in Oman."""
+"""AI-Enabled Techno-Economic Feasibility Tool for Industrial Projects in Oman.
+Works for any manufacturing industry: the user enters all project data."""
 import json
 
 import pandas as pd
@@ -14,72 +15,90 @@ st.markdown("""<style>
 [data-testid="stMetricValue"]{font-size:1.5rem}
 </style>""", unsafe_allow_html=True)
 st.title("🏭 Oman Industrial Feasibility Tool")
-st.caption("AI-enabled preliminary techno-economic assessment. Not a substitute for a detailed study.")
+st.caption("Enter your own industry and data. AI-enabled preliminary assessment only.")
 
-# ---------- databases ----------
-industries = pd.read_csv("industries.csv")
 locations = pd.read_csv("locations.csv")
+p, labels = {}, {}
+
+# key: (label, official default or None for blank)
+GROUPS = {
+    "Production": {"capacity": ("Capacity (kg/h of product)", None),
+                   "hours": ("Operating hours per year", None),
+                   "utilization": ("Capacity utilization (0-1)", None),
+                   "life": ("Project life (years)", None)},
+    "CAPEX (OMR)": {"equipment": ("Equipment", None), "installation": ("Installation", None),
+                    "construction": ("Construction", None), "infrastructure": ("Infrastructure", None),
+                    "contingency": ("Contingency rate (0-1)", None),
+                    "wc_rate": ("Working capital / fixed capital (0-1)", None)},
+    "OPEX": {"raw_material": ("Raw materials (OMR/t product)", None),
+             "elec_use": ("Electricity use (kWh/t)", None), "water_use": ("Water use (m3/t)", None),
+             "gas_use": ("Natural gas use (MMBtu/t)", None),
+             "other_utilities": ("Other variable costs (OMR/t)", None),
+             "logistics": ("Logistics (OMR/t)", None), "manpower": ("Manpower (OMR/year)", None),
+             "maintenance_rate": ("Maintenance / fixed capital (0-1)", None),
+             "land_area": ("Land area (m2)", None),
+             "other_fixed": ("Other fixed costs (OMR/year)", None)},
+    "Revenue": {"price": ("Selling price (OMR/t)", None),
+                "byproduct": ("By-product revenue (OMR/t product)", None)},
+    "Financing": {"debt_share": ("Debt share (0-1), rest is equity", None),
+                  "interest": ("Interest rate (0-1)", None), "loan_years": ("Loan period (years)", None),
+                  "discount_rate": ("Discount rate (0-1)", None),
+                  "cost_of_equity": ("Cost of equity (0-1)", None)},
+    "Tax and VAT": {"tax_rate": ("Corporate income tax (standard 15%)", 0.15),
+                    "vat_rate": ("VAT rate (standard 5%)", 0.05),
+                    "vat_recovery": ("Share of VAT recoverable (0-1)", None),
+                    "local_sales_share": ("Share of sales to Oman/GCC (0-1)", None)},
+}
+SITE = {"land_rent": "Land rent (OMR/m2/year)", "elec_tariff": "Electricity tariff (OMR/kWh)",
+        "water_tariff": "Water tariff (OMR/m3)", "gas_price": "Gas price (OMR/MMBtu)",
+        "tax_holiday": "Tax exemption (years)", "customs_rate": "Customs on equipment (0-1)",
+        "sales_duty": "Duty on sales to Oman/GCC (0-1)",
+        "site_infrastructure": "Extra site infrastructure (OMR)"}
+
 with st.sidebar:
-    st.header("1. Project")
-    for label, name in [("industries.csv", "ind"), ("locations.csv", "loc")]:
-        upload = st.file_uploader(f"Update {label} (optional)", type="csv", key=name)
-        if upload is not None:
-            if name == "ind":
-                industries = pd.read_csv(upload)
-            else:
-                locations = pd.read_csv(upload)
-    industry = st.selectbox("Industry", list(industries["industry"].unique()))
-    location = st.selectbox("Location", list(locations["location"]))
-    product = st.text_input("Product name", industry)
-
-preset = industries[industries["industry"] == industry]
-p = {}
-
-
-def field(key, label, value):
-    p[key] = st.number_input(label, min_value=0.0, value=float(value),
-                             key=f"{industry}-{key}", format="%.3f")
-
-
-GROUPS = {"Production": ["capacity", "hours", "utilization", "life"],
-          "CAPEX": ["equipment", "installation", "construction", "infrastructure",
-                    "contingency", "wc_rate"],
-          "OPEX": ["raw_material", "elec_use", "water_use", "gas_use", "other_utilities",
-                   "logistics", "manpower", "maintenance_rate", "land_area", "other_fixed"],
-          "Revenue": ["price", "byproduct"]}
-by_key = preset.set_index("key")
-with st.sidebar:
-    st.header("2. Inputs")
-    for group, keys in GROUPS.items():
+    st.header("Project")
+    saved_file = st.file_uploader("Open a saved project (.json)", type="json")
+    if saved_file is not None and st.button("Load project"):
+        for k, v in json.load(saved_file).items():
+            st.session_state[k] = v
+        st.rerun()
+    industry = st.text_input("Industry", key="industry", placeholder="Type any industry")
+    product = st.text_input("Product", key="product")
+    location = st.selectbox("Location", list(locations["location"]), key="location")
+    st.header("Your data")
+    st.caption("Enter 0 if an item does not apply. Rates are fractions: 10% = 0.10.")
+    for group, fields in GROUPS.items():
         with st.expander(group):
-            for key in keys:
-                item = by_key.loc[key]
-                field(key, f"{item['parameter']} ({item['unit']})", item["value"])
-    with st.expander("Financing"):
-        field("debt_share", "Debt share (rest equity)", 0.60)
-        field("interest", "Interest rate", 0.06)
-        field("loan_years", "Loan period (years)", 10)
-        field("discount_rate", "Discount rate (project)", 0.10)
-        field("cost_of_equity", "Cost of equity", 0.14)
-    with st.expander("Tax and trade"):
-        field("tax_rate", "Corporate income tax", 0.15)
-        field("vat_rate", "VAT rate", 0.05)
-        field("vat_recovery", "Share of VAT recoverable", 1.0)
-        field("local_sales_share", "Share of sales to Oman/GCC", 1.0)
-p["life"] = max(1, int(p["life"]))
-p["utilization"] = min(p["utilization"], 1.0)
+            for key, (label, default) in fields.items():
+                st.session_state.setdefault(key, default)
+                p[key] = st.number_input(label, min_value=0.0, value=None, format="%.3f", key=key)
+                labels[key] = label
+    site_row = locations.set_index("location").loc[location]
+    with st.expander("Location conditions"):
+        st.caption(str(site_row["source_and_conditions"]))
+        for key, label in SITE.items():
+            widget = f"{location}|{key}"
+            st.session_state.setdefault(widget, None if pd.isna(site_row[key]) else float(site_row[key]))
+            p[key] = st.number_input(label, min_value=0.0, value=None, format="%.3f", key=widget)
+            labels[key] = label
+    sources = st.text_area("Your data sources and notes", key="sources")
+    keep = ["industry", "product", "location", "sources"] + [
+        k for k in st.session_state if k in labels or "|" in str(k)]
+    st.download_button("💾 Save project", json.dumps({k: st.session_state.get(k) for k in keep}),
+                       "project.json")
 
-SITE = ["land_rent", "elec_tariff", "water_tariff", "gas_price", "tax_holiday",
-        "customs_rate", "sales_duty", "site_infrastructure"]
-
-
-def at_site(row):
-    return {**p, **{k: float(row[k]) for k in SITE}}
-
-
-site_row = locations.set_index("location").loc[location]
-q = at_site(site_row)
-r = evaluate(q)
+missing = [labels[k] for k, v in p.items() if v is None]
+if not industry:
+    missing.insert(0, "Industry")
+if missing:
+    st.info(f"Fill in the sidebar to see results. {len(missing)} items are still empty.")
+    st.markdown("\n".join(f"- {m}" for m in missing))
+    st.stop()
+if p["life"] < 1 or p["capacity"] * p["hours"] * p["utilization"] <= 0 or p["utilization"] > 1:
+    st.error("Project life must be at least 1, production above zero and utilization at most 1.")
+    st.stop()
+p["life"] = int(p["life"])
+r = evaluate(p)
 
 
 def money(x):
@@ -112,53 +131,80 @@ indicators = {
     "Break-even utilization": pct(r["breakeven_util"]),
 }
 
+tabs = st.tabs(["📊 Dashboard", "💵 Cash flow", "📈 Risk", "📍 Locations", "🏭 Case studies",
+                "🤖 AI advisor", "📄 Reports", "📚 Method"])
+
 SWINGS = [("Selling price", "price_f"), ("Raw materials", "raw_f"), ("Capital cost", "capex_f"),
           ("Fixed costs", "fixed_f"), ("Utilization", "util_f"), ("Energy tariffs", "energy_f")]
-sensitivity = pd.DataFrame({"-20%": [evaluate(q, **{k: 0.8})["npv"] for _, k in SWINGS],
-                            "+20%": [evaluate(q, **{k: 1.2})["npv"] for _, k in SWINGS]},
-                           index=[n for n, _ in SWINGS])
+with tabs[2]:
+    swing_pct = st.slider("Sensitivity range (±%)", 5, 50, 20)
+    s = swing_pct / 100
+    sensitivity = pd.DataFrame(
+        {f"-{swing_pct}%": [evaluate(p, **{k: 1 - s})["npv"] for _, k in SWINGS],
+         f"+{swing_pct}%": [evaluate(p, **{k: 1 + s})["npv"] for _, k in SWINGS]},
+        index=[n for n, _ in SWINGS])
+    st.bar_chart(sensitivity, horizontal=True, stack=False)
+    st.dataframe(sensitivity.round(0))
+    st.subheader("Scenarios: set your own changes (%)")
+    changes = st.data_editor(pd.DataFrame(
+        {"Price": [0.0, 0.0, 0.0], "Raw materials": [0.0, 0.0, 0.0],
+         "CAPEX": [0.0, 0.0, 0.0], "Utilization": [0.0, 0.0, 0.0]},
+        index=["Pessimistic", "Realistic", "Optimistic"]), key="scenario_table")
+    scen_results = {}
+    for name, row in changes.fillna(0).iterrows():
+        scen_results[name] = evaluate(p, price_f=1 + row["Price"] / 100,
+                                      raw_f=1 + row["Raw materials"] / 100,
+                                      capex_f=1 + row["CAPEX"] / 100,
+                                      util_f=1 + row["Utilization"] / 100)
+    scenarios = pd.Series({n: v["npv"] for n, v in scen_results.items()})
+    st.bar_chart(scenarios)
+    st.dataframe(scenarios.round(0).rename("NPV (OMR)"))
+    scenarios_set = bool((changes.fillna(0) != 0).any().any())
 
-with st.sidebar:
-    st.header("3. Scenarios")
-    SCEN = {}
-    for name, d in [("Pessimistic", (0.90, 1.10, 1.15, 0.90)), ("Realistic", (1.0, 1.0, 1.0, 1.0)),
-                    ("Optimistic", (1.10, 0.90, 0.95, 1.05))]:
-        with st.expander(name):
-            SCEN[name] = {k: st.number_input(lbl, 0.1, 3.0, v, key=f"{name}-{k}")
-                          for (k, lbl), v in zip([("price_f", "Price x"), ("raw_f", "Raw materials x"),
-                                                  ("capex_f", "CAPEX x"), ("util_f", "Utilization x")], d)}
-scen_results = {n: evaluate(q, **f) for n, f in SCEN.items()}
-scenarios = pd.Series({n: v["npv"] for n, v in scen_results.items()})
-site_results = {row["location"]: evaluate(at_site(row)) for _, row in locations.iterrows()}
-site_npv = pd.Series({n: v["npv"] for n, v in site_results.items()})
+with tabs[3]:
+    st.write("Fill the empty cells for each location you want to compare.")
+    table = st.data_editor(locations.drop(columns="source_and_conditions"), hide_index=True,
+                           key="site_table")
+    table = table.set_index("location")
+    for key in SITE:
+        table[key] = pd.to_numeric(table[key], errors="coerce")
+        table.loc[location, key] = p[key]
+    complete = table.dropna(subset=list(SITE))
+    site_results = {n: evaluate({**p, **{k: float(row[k]) for k in SITE}})
+                    for n, row in complete.iterrows()}
+    site_npv = pd.Series({n: v["npv"] for n, v in site_results.items()})
+    st.bar_chart(site_npv)
+    st.dataframe(pd.DataFrame({n: {"NPV": money(v["npv"]), "IRR": pct(v["irr"]), "TCI": money(v["tci"]),
+                                   "MSP": money(v["msp"])} for n, v in site_results.items()}).T)
+    skipped = [n for n in table.index if n not in complete.index]
+    if skipped:
+        st.warning("Not compared (missing data): " + ", ".join(skipped))
+    st.caption("The selected location uses the sidebar values.")
+    for _, row in locations.iterrows():
+        st.caption(f"**{row['location']}**: {row['source_and_conditions']}")
 
-assumed = preset[preset["status"] == "ASSUMED"]
 if r["npv"] <= 0:
-    verdict = "NOT RECOMMENDED under current inputs: project NPV is not positive."
+    verdict = "NOT RECOMMENDED under the entered data: project NPV is not positive."
+elif not scenarios_set:
+    verdict = "NPV is positive. Define scenarios in the Risk tab before deciding."
 elif scenarios["Pessimistic"] <= 0:
-    verdict = "CONDITIONAL: NPV is positive, but the project loses value in the pessimistic scenario."
+    verdict = "CONDITIONAL: NPV is positive but negative in the pessimistic scenario."
 else:
     verdict = "PROMISING: NPV stays positive in the pessimistic scenario. Proceed to a detailed study."
-if len(assumed):
-    verdict += f" This is indicative only: {len(assumed)} preset inputs are assumptions."
 
-swing = (sensitivity["+20%"] - sensitivity["-20%"]).abs().sort_values(ascending=False)
-risks = [f"Most influential factors: {swing.index[0]}, then {swing.index[1]}.",
-         f"Data quality: {len(assumed)} of {len(preset)} preset industry inputs are assumed."]
-if r["msp"] is not None and p["price"]:
-    risks.append(f"Selling price is {p['price']:,.0f} OMR/t against a minimum selling price of {r['msp']:,.0f} OMR/t.")
+swing = (sensitivity.iloc[:, 1] - sensitivity.iloc[:, 0]).abs().sort_values(ascending=False)
+risks = [f"Most influential factors: {swing.index[0]}, then {swing.index[1]}."]
+if r["msp"] is not None:
+    risks.append(f"Entered price {p['price']:,.0f} OMR/t; minimum selling price {r['msp']:,.0f} OMR/t.")
 if r["breakeven_util"] is None:
     risks.append("Each tonne sold does not cover its variable cost.")
 else:
-    risks.append(f"Break-even utilization is {r['breakeven_util']:.0%} against planned {p['utilization']:.0%}.")
-risks.append("Incentives depend on eligibility conditions and may change.")
-
-tabs = st.tabs(["📊 Dashboard", "💵 Cash flow", "📈 Risk", "📍 Locations", "🏭 Case studies",
-                "🤖 AI advisor", "📄 Reports", "📚 Data & method"])
+    risks.append(f"Break-even utilization {r['breakeven_util']:.0%}; planned {p['utilization']:.0%}.")
+risks.append("Results are only as reliable as the entered data and their sources.")
 
 with tabs[0]:
-    st.subheader(f"{product} · {location}")
-    (st.error if r["npv"] <= 0 else st.warning if scenarios["Pessimistic"] <= 0 else st.success)(verdict)
+    st.subheader(f"{industry} · {location}")
+    (st.error if r["npv"] <= 0 else st.info)(verdict)
     cols = st.columns(3)
     for n, (label, value) in enumerate(indicators.items()):
         cols[n % 3].metric(label, value)
@@ -173,48 +219,28 @@ with tabs[1]:
     st.line_chart(flows["Cumulative"])
     st.dataframe(pd.DataFrame(r["rows"]).set_index("Year").round(0))
 
-with tabs[2]:
-    st.subheader("Sensitivity: project NPV (OMR)")
-    st.bar_chart(sensitivity, horizontal=True, stack=False)
-    st.dataframe(sensitivity.round(0))
-    st.subheader("Scenarios")
-    st.bar_chart(scenarios)
-    st.dataframe(pd.DataFrame({n: {"NPV (OMR)": money(v["npv"]), "IRR": pct(v["irr"]),
-                                   "Payback": years(v["payback"])} for n, v in scen_results.items()}))
-
-with tabs[3]:
-    st.subheader("Project NPV by location (OMR)")
-    st.bar_chart(site_npv)
-    st.dataframe(pd.DataFrame({n: {"NPV": money(v["npv"]), "IRR": pct(v["irr"]), "TCI": money(v["tci"]),
-                                   "MSP": money(v["msp"])} for n, v in site_results.items()}).T)
-    st.info(f"Highest NPV with current data: {site_npv.idxmax()}. Several site values are assumed, "
-            "so verify them before choosing a location.")
-    st.dataframe(locations, hide_index=True)
-
 with tabs[4]:
-    st.subheader(f"Both industries at {location} (preset values)")
-    cases = {}
-    for name, group in industries.groupby("industry"):
-        base = {**q, **dict(zip(group["key"], group["value"].astype(float)))}
-        base["life"] = int(base["life"])
-        x = evaluate(base)
-        cases[name] = {"TCI": money(x["tci"]), "NPV": money(x["npv"]), "IRR": pct(x["irr"]),
-                       "MSP (OMR/t)": money(x["msp"]), "Preset price": money(base["price"])}
-    st.dataframe(pd.DataFrame(cases))
+    st.write("Save each industry here to compare them. The list is cleared if the page is reloaded.")
+    st.session_state.setdefault("cases", {})
+    if st.button("Add current project to comparison"):
+        st.session_state["cases"][f"{industry} @ {location}"] = {
+            k: indicators[k] for k in indicators}
+    if st.session_state["cases"]:
+        st.dataframe(pd.DataFrame(st.session_state["cases"]))
 
-summary = (f"Industry: {industry}\nLocation: {location}\nRule-based verdict: {verdict}\n"
+summary = (f"Industry: {industry}\nProduct: {product}\nLocation: {location}\nVerdict: {verdict}\n"
            + "\n".join(f"{k}: {v}" for k, v in indicators.items())
            + "\nSensitivity NPV:\n" + sensitivity.round(0).to_string()
            + "\nScenario NPV:\n" + scenarios.round(0).to_string()
            + "\nLocation NPV:\n" + site_npv.round(0).to_string()
-           + "\nInput data status:\n" + preset[["parameter", "value", "unit", "status"]].to_string(index=False))
+           + "\nUser inputs:\n" + "\n".join(f"{labels[k]}: {v}" for k, v in p.items())
+           + f"\nUser source notes: {sources or 'none given'}")
 
 
 def ask_ai(key, prompt):
     """Try the main model, then backups if it is busy, slow or unavailable."""
-    models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
     problem = "no response"
-    for model in models:
+    for model in ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         try:
             response = requests.post(url, headers={"x-goog-api-key": key.strip()},
@@ -233,15 +259,15 @@ def ask_ai(key, prompt):
 
 
 RULES = ("You are a feasibility advisor for an industrial project in Oman. Use only the numbers "
-         "given. Do not calculate new figures or invent data or references. State which inputs "
-         "are assumptions. Be concise.\n\n")
+         "given. Do not calculate new figures or invent data or references. Treat inputs without "
+         "a source as unverified. Be concise.\n\n")
 
 with tabs[5]:
     try:
-        saved = st.secrets.get("GEMINI_API_KEY", "")
+        stored = st.secrets.get("GEMINI_API_KEY", "")
     except Exception:
-        saved = ""
-    key = saved or st.text_input("Gemini API key", type="password")
+        stored = ""
+    key = stored or st.text_input("Gemini API key", type="password")
     st.caption("Project data are sent to Google's Gemini API. Do not enter confidential data.")
     task = st.radio("Task", ["Interpret results and recommend", "Data assistant",
                              "Generate a risk scenario"])
@@ -259,49 +285,42 @@ with tabs[5]:
                     f = {k: min(max(float(data[k]), 0.5), 1.5)
                          for k in ("price_f", "raw_f", "capex_f", "util_f")}
                     answer = (f"**{data['name']}** (AI-proposed assumptions)\n\n{data['reason']}\n\n"
-                              f"Multipliers: {f}\n\nNPV calculated by Python: {evaluate(q, **f)['npv']:,.0f} OMR")
+                              f"Multipliers: {f}\n\nNPV calculated by Python: {evaluate(p, **f)['npv']:,.0f} OMR")
                 else:
                     extra = ("Interpret the results, name the main risks and recommend a decision."
                              if task.startswith("Interpret") else
-                             "Say which data are needed or weak and what type of organisation could verify them.")
+                             "Say which data are needed or weak for this industry and who could verify them.")
                     answer = ask_ai(key, RULES + summary + "\n\n" + extra + "\n" + question)
-                st.session_state["ai"] = (industry, location, answer)
+                st.session_state["ai"] = (summary, answer)
         except Exception as error:
             st.error(str(error))
-    saved_answer = st.session_state.get("ai")
-    if saved_answer:
-        st.caption(f"Answer generated for {saved_answer[0]} at {saved_answer[1]}.")
-        st.markdown(saved_answer[2])
+    if st.session_state.get("ai"):
+        if st.session_state["ai"][0] != summary:
+            st.warning("Inputs changed since this answer. Run the AI again.")
+        st.markdown(st.session_state["ai"][1])
 
 with tabs[6]:
     ai = st.session_state.get("ai")
-    context = dict(industry=product, location=location, recommendation=verdict, indicators=indicators,
-                   flows=r["flows"], sensitivity=sensitivity, scenarios=scenarios.to_dict(),
-                   locations=site_npv.to_dict(), risks=risks,
-                   ai_text=ai[2] if ai and ai[:2] == (industry, location) else "",
-                   data=[(row["parameter"], f"{p[row['key']]:g} {row['unit']}",
-                          row["status"] if float(row["value"]) == p[row["key"]] else "USER-EDITED")
-                         for _, row in preset.iterrows()])
+    context = dict(industry=f"{industry} ({product})", location=location, recommendation=verdict,
+                   indicators=indicators, flows=r["flows"], sensitivity=sensitivity,
+                   scenarios=scenarios.to_dict(), locations=site_npv.to_dict(),
+                   risks=risks + [f"Data sources stated by user: {sources or 'none given'}"],
+                   ai_text=ai[1] if ai and ai[0] == summary else "",
+                   data=[(labels[k], f"{v:g}", "Entered / database value") for k, v in p.items()])
     st.download_button("📄 Download feasibility report (Word)", outputs.report(context),
                        "feasibility_report.docx")
     values = {"TCI": r["tci"], "OPEX per year": r["opex"], "Revenue per year": r["revenue"],
               "Project NPV": r["npv"], "Project IRR": r["irr"]}
-    st.download_button("🧮 Download verification workbook (Excel)", outputs.verification(q, values),
+    st.download_button("🧮 Download verification workbook (Excel)", outputs.verification(p, values),
                        "verification.xlsx")
 
 with tabs[7]:
-    st.subheader("Industry data and sources")
-    st.dataframe(preset[["parameter", "value", "unit", "status", "source"]], hide_index=True)
-    st.download_button("Download industries.csv", industries.to_csv(index=False), "industries.csv")
-    st.download_button("Download locations.csv", locations.to_csv(index=False), "locations.csv")
     st.markdown("""
-**Method**
 - Production = capacity × hours × utilization. TCI = fixed capital + working capital.
 - Project NPV and IRR use cash flows before financing; interest affects net profit, ROI and equity NPV.
 - Equity NPV is discounted at the cost of equity.
 - MSP: price giving zero project NPV. Break-even covers cash operating costs and depreciation.
-- Recoverable VAT is excluded from cost; only the non-recoverable share is capitalised.
-- Customs on equipment applies by location; duty on sales applies to the Oman/GCC share.
+- Only non-recoverable VAT is capitalised. Duty on sales applies to the Oman/GCC share.
 
 **Limitations:** constant prices, no construction period or ramp-up, straight-line depreciation,
 no salvage value, no tax-loss carry-forward, VAT cash timing ignored.
